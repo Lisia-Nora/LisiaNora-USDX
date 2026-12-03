@@ -56,7 +56,7 @@ await copyFile('tools/usdx-bridge/bridge.example.json', path.join(output, 'bridg
 await copyFile('tools/usdx-bridge/configure-windows.ps1', path.join(output, 'configure-windows.ps1'));
 const revision = cwd => { const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', windowsHide: true }); if(r.status !== 0) throw new Error('Cannot read source revision'); return r.stdout.trim(); };
 await writeFile(path.join(output, 'BUILD.json'), JSON.stringify({ builtAt: new Date().toISOString(), node: process.version,
-  gameRevision: revision(gameRepo), workingTreeModified: spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout.trim().length > 0, gameSource: 'https://github.com/simplykapsel/LisiaNora-USDX' }, null, 2));
+  gameRevision: revision(gameRepo), workingTreeModified: spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout.trim().length > 0, gameSource: 'https://github.com/Lisia-Nora/LisiaNora-USDX' }, null, 2));
 const zip = new ZipFile();
 async function add(directory, prefix = '') { for (const item of await readdir(directory, { withFileTypes: true })) {
   if (item.name === '.build') continue;
