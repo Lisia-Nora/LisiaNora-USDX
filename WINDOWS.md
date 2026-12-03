@@ -48,10 +48,4 @@ Obok `bridge.json` znajdują się `config.ini`, `scores.db`, `bridge.log` i `.qu
 
 Przy aktualizacji zamknij grę i zachowaj `bridge.json`, `config.ini` oraz `scores.db`. Launcher korzysta wyłącznie z `config.ini`; nie odczytuje ani nie tworzy `game.ini`. Istniejące ustawienia w `config.ini` nie są zastępowane. Nie dołączaj swojego profilu z tokenem do udostępnianego ZIP-a.
 
-Przy przenoszeniu instalacji zachowaj też cały folder `songs` i sprawdź litery dysków w `config.ini`. Stary `songsPath` działa, gdy INI nie zawiera ścieżek piosenek. Aby przejść na folder wewnętrzny, skopiuj do niego piosenki i usuń zewnętrzne ścieżki z INI oraz stare pole `songsPath` z profilu. Paczka aktualizacji zawiera tylko instrukcję w `songs`, bez Twoich piosenek.
-
-## Development
-
-Kod klienta i konfiguracja lokalna: `tools/usdx-bridge`. Samodzielny `npm run usdx:bridge` czyta znajdujący się tam `bridge.json`; wymaga jawnych, bezwzględnych `songsPath` oraz `exchangePath` wskazującego na `game/.queue-bridge`. Grę uruchom z `-QueueBridge .queue-bridge -SongPath <ta sama biblioteka>` w katalogu `game`. Inny profil: `npm run usdx:bridge -- <ścieżka>`. Domyślny folder obok EXE ustala launcher.
-
-Build i WebStorm: [DEVELOPMENT-WINDOWS.md](DEVELOPMENT-WINDOWS.md). Protokół: [QUEUE-BRIDGE.md](QUEUE-BRIDGE.md).
+Przy przenoszeniu instalacji zachowaj też cały folder `songs` i sprawdź litery dysków w `config.ini`. Stary `songsPath` działa, gdy INI nie zawiera ścieżek piosenek. Aby przejść na folder wewnętrzny, skopiuj do niego piosenki i usuń zewnętrzne ścieżki z INI oraz stare pole `songsPath` z profilu. Paczka aktualizacji nie zawiera piosenek.

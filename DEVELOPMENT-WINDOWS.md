@@ -51,6 +51,10 @@ Konfiguracje `.run`: Build Debug, Build Release, Run, Package, Open Lazarus, Ver
 
 Projekt Lazarusa: `src/ultrastardx-queue-win64.lpi`. Build: `tools/windows/lazarus.ps1 -Build`. Wynik: `game/ultrastardx-lazarus.exe`. Debugger: FpDebug w GUI; automatyczne smoke testy używają GDB z Lazarusa.
 
+## Bridge bez launchera
+
+Kod klienta i konfiguracja lokalna: `tools/usdx-bridge`. Samodzielny `npm run usdx:bridge` czyta znajdujący się tam `bridge.json`; wymaga jawnych, bezwzględnych `songsPath` oraz `exchangePath` wskazującego na `game/.queue-bridge`. Grę uruchom z `-QueueBridge .queue-bridge -SongPath <ta sama biblioteka>` w katalogu `game`. Inny profil: `npm run usdx:bridge -- <ścieżka>`. Domyślny folder obok EXE ustala launcher.
+
 ## Weryfikacja
 
 ```powershell
