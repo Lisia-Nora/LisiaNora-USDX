@@ -6,7 +6,7 @@ Windows x64; Lazarus 4.8 / FPC 3.2.2 (`C:\lazarus`); MSYS2 (`C:\msys64`): autoco
 
 ## Przygotowanie
 
-Bazą Lisiej Nory jest branch `release` repozytorium UltraStar-Deluxe/USDX (obecnie `2026.11.0`). Nasze dodatki rozwijamy na `main`; aktualizacje USDX pobieramy z `upstream/release`.
+Bazą Lisiej Nory jest branch `release` repozytorium UltraStar-Deluxe/USDX (obecnie `2026.12.0`). Nasze dodatki trafiają przez pull requesty do `develop`; `main` to wersja wdrożona. Aktualizacje USDX pobieramy z `upstream/release`.
 
 Konfiguracja po dodaniu remote `upstream` wskazującego na `https://github.com/UltraStar-Deluxe/USDX.git`:
 
@@ -16,7 +16,7 @@ git fetch upstream
 git remote set-head upstream release
 ```
 
-Aby włączyć aktualizację USDX do naszych zmian, na czystym branchu `main` wykonaj `git fetch upstream`, a następnie `git merge upstream/release` i zweryfikuj build oraz testy. Zwykłe `git pull` nadal synchronizuje nasz `main` z `origin/main`.
+Aby włączyć aktualizację USDX do naszych zmian, utwórz branch od `develop`, wykonaj `git fetch upstream` i `git merge upstream/release`, zweryfikuj build oraz testy i otwórz pull request do `develop`.
 
 ```powershell
 .\tools\windows\prepare-runtime.ps1 -Download
