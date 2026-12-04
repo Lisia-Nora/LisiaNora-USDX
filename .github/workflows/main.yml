@@ -1,7 +1,7 @@
 name: Windows portable
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -73,3 +73,47 @@ jobs:
           name: LisiaNora-USDX-windows-x64
           path: artifacts/*.zip
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    concurrency: release-${{ github.ref_name }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ZIP: LisiaNora-USDX-windows-x64.zip
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: LisiaNora-USDX-windows-x64
+          path: dist
+      - name: Write release notes
+        run: |
+          mv dist/*.zip "$ZIP"
+          {
+            if [ "$GITHUB_REF_NAME" = develop ]; then
+              echo "Test build from \`develop\` (${GITHUB_SHA::7}). It may change at any time."
+            else
+              echo "Based on UltraStar Deluxe $(cat VERSION)."
+            fi
+            echo
+            echo "Unzip \`$ZIP\` and run \`LisiaNora.exe\`."
+            echo
+            bash .github/release-notes.sh
+          } > notes.md
+          cat notes.md
+      - name: Publish develop build
+        if: github.ref_name == 'develop'
+        run: |
+          gh release delete develop-build --cleanup-tag --yes || true
+          gh release create develop-build "$ZIP" --target "$GITHUB_SHA" --prerelease \
+            --title "Develop build $(cat VERSION) (${GITHUB_SHA::7})" --notes-file notes.md
+      - name: Publish release
+        if: github.ref_name == 'main'
+        run: |
+          gh release create "v$(cat VERSION)-ln.$GITHUB_RUN_NUMBER" "$ZIP" --target "$GITHUB_SHA" --latest \
+            --title "LisiaNora-USDX $(cat VERSION) (build $GITHUB_RUN_NUMBER)" --notes-file notes.md
