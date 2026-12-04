@@ -9,9 +9,18 @@
 [![Windows portable](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml/badge.svg)](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
-[Running with Queue](WINDOWS.md) · [Windows build](DEVELOPMENT-WINDOWS.md) · [Queue protocol](QUEUE-BRIDGE.md) · [Upstream: about USDX](#1-about)
+[Download](#download) · [Running with Queue](WINDOWS.md) · [Windows build](DEVELOPMENT-WINDOWS.md) · [Queue protocol](QUEUE-BRIDGE.md) · [Upstream: about USDX](#1-about)
 
 </div>
+
+## Download
+
+| Build | From | Link |
+| --- | --- | --- |
+| Stable | `main` | [Latest release](https://github.com/Lisia-Nora/LisiaNora-USDX/releases/latest) |
+| Test | `develop` | [Develop build](https://github.com/Lisia-Nora/LisiaNora-USDX/releases/tag/develop-build) |
+
+Every merge into `main` or `develop` publishes a new build. Unzip `LisiaNora-USDX-windows-x64.zip` and run `LisiaNora.exe`. Each release lists in short what was added, changed and fixed since the last stable release, grouped by pull request branch: `feat/` = Added, `fix/` = Fixed, anything else = Changed.
 
 ## Upstream README
 
