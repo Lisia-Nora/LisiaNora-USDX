@@ -46,8 +46,7 @@ await cp(game, output, { recursive: true, filter: source => {
     && !/\.(db|sqlite|sqlite3)(-|$)|\.(log|debug)$/i.test(name);
 } });
 await mkdir(path.join(output, 'songs'));
-await writeFile(path.join(output, 'songs', 'README.md'), '# Piosenki\n\nUmieść tutaj foldery piosenek UltraStar (TXT, audio i pozostałe pliki).\nGra i bridge domyślnie korzystają z tego katalogu.\nDodatkowe katalogi, także na dysku przenośnym, ustaw w config.ini:\n\n[Directories]\nSongDir1=E:\\Piosenki\n');
-for (const name of ['COPYING', 'COPYRIGHT.txt', 'LICENSE', 'DEVELOPMENT-WINDOWS.md', 'QUEUE-BRIDGE.md']) { try { await copyFile(path.join(gameRepo, name), path.join(output, name)); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
+for (const name of ['COPYING', 'COPYRIGHT.txt', 'LICENSE']) { try { await copyFile(path.join(gameRepo, name), path.join(output, name)); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
 const license = await fetch('https://raw.githubusercontent.com/nodejs/node/' + process.version + '/LICENSE');
 if (!license.ok) throw new Error('Cannot obtain license for bundled Node.js version.');
 await writeFile(path.join(output, 'LICENSE-NODE.txt'), await license.text());
@@ -56,7 +55,7 @@ await copyFile('tools/usdx-bridge/bridge.example.json', path.join(output, 'bridg
 await copyFile('tools/usdx-bridge/configure-windows.ps1', path.join(output, 'configure-windows.ps1'));
 const revision = cwd => { const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', windowsHide: true }); if(r.status !== 0) throw new Error('Cannot read source revision'); return r.stdout.trim(); };
 await writeFile(path.join(output, 'BUILD.json'), JSON.stringify({ builtAt: new Date().toISOString(), node: process.version,
-  gameRevision: revision(gameRepo), workingTreeModified: spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout.trim().length > 0, gameSource: 'https://github.com/simplykapsel/LisiaNora-USDX' }, null, 2));
+  gameRevision: revision(gameRepo), workingTreeModified: spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout.trim().length > 0, gameSource: 'https://github.com/Lisia-Nora/LisiaNora-USDX' }, null, 2));
 const zip = new ZipFile();
 async function add(directory, prefix = '') { for (const item of await readdir(directory, { withFileTypes: true })) {
   if (item.name === '.build') continue;

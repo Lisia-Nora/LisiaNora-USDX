@@ -1,14 +1,30 @@
+<div align="center">
+
+<img src=".github/assets/lisia-nora-logo.png" alt="Lisia Nora" width="160">
+
 # UltraStar Deluxe
 
-Fork Lisia Nora: [Windows build](DEVELOPMENT-WINDOWS.md), [protokół kolejki](QUEUE-BRIDGE.md), [paczka EXE i profile NAS/VPS](https://github.com/simplykapsel/ultrastar-queue/blob/main/docs/USDX-INTEGRATION.md).
+**The Lisia Nora build of [UltraStar Deluxe](https://github.com/UltraStar-Deluxe/USDX).** A portable Windows package with a launcher and a bridge that lets a queue server select, start and score songs.
 
-[![Build Status](https://github.com/UltraStar-Deluxe/USDX/actions/workflows/main.yml/badge.svg)](https://github.com/UltraStar-Deluxe/USDX/actions/workflows/main.yml)
-[![License](https://img.shields.io/badge/license-GPLv2-blue.svg)](LICENSE)
+[![Windows portable](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml/badge.svg)](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml)
+[![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
-Official Project Website: https://usdx.eu/
+[Download](#download) · [Running with Queue](WINDOWS.md) · [Windows build](DEVELOPMENT-WINDOWS.md) · [Queue protocol](QUEUE-BRIDGE.md) · [Upstream: about USDX](#1-about)
 
-![UltraStar Deluxe Logo](https://github.com/UltraStar-Deluxe/USDX/blob/master/icons/ultrastardx-icon_256.png)
+</div>
 
+## Download
+
+| Build | From | Link |
+| --- | --- | --- |
+| Stable | `main` | [Latest release](https://github.com/Lisia-Nora/LisiaNora-USDX/releases/latest) |
+| Test | `develop` | [Develop build](https://github.com/Lisia-Nora/LisiaNora-USDX/releases/tag/develop-build) |
+
+Every merge into `main` or `develop` publishes a new build. Unzip `LisiaNora-USDX-windows-x64.zip` and run `LisiaNora.exe`. Each release lists in short what was added, changed and fixed since the last stable release, grouped by pull request branch: `feat/` = Added, `fix/` = Fixed, anything else = Changed.
+
+## Upstream README
+
+Official project website: https://usdx.eu/
 
 ### 1. About
 UltraStar Deluxe (USDX) is a free and open source karaoke game. It allows up to six players to sing along with music using microphones in order to score points, depending on the pitch of the voice and the rhythm of singing.

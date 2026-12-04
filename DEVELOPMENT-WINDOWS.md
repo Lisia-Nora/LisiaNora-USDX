@@ -6,7 +6,7 @@ Windows x64; Lazarus 4.8 / FPC 3.2.2 (`C:\lazarus`); MSYS2 (`C:\msys64`): autoco
 
 ## Przygotowanie
 
-Bazą Lisiej Nory jest branch `release` repozytorium UltraStar-Deluxe/USDX (obecnie `2026.11.0`). Nasze dodatki rozwijamy na `main`; aktualizacje USDX pobieramy z `upstream/release`.
+Bazą Lisiej Nory jest branch `release` repozytorium UltraStar-Deluxe/USDX (obecnie `2026.12.0`). Nasze dodatki trafiają przez pull requesty do `develop`; `main` to wersja wdrożona. Aktualizacje USDX pobieramy z `upstream/release`.
 
 Konfiguracja po dodaniu remote `upstream` wskazującego na `https://github.com/UltraStar-Deluxe/USDX.git`:
 
@@ -16,7 +16,7 @@ git fetch upstream
 git remote set-head upstream release
 ```
 
-Aby włączyć aktualizację USDX do naszych zmian, na czystym branchu `main` wykonaj `git fetch upstream`, a następnie `git merge upstream/release` i zweryfikuj build oraz testy. Zwykłe `git pull` nadal synchronizuje nasz `main` z `origin/main`.
+Aby włączyć aktualizację USDX do naszych zmian, utwórz branch od `develop`, wykonaj `git fetch upstream` i `git merge upstream/release`, zweryfikuj build oraz testy i otwórz pull request do `develop`.
 
 ```powershell
 .\tools\windows\prepare-runtime.ps1 -Download
@@ -50,6 +50,10 @@ Skrypt buduje USDX Release, instaluje zależności z lockfile i pakuje grę, bri
 Konfiguracje `.run`: Build Debug, Build Release, Run, Package, Open Lazarus, Verify Debugger. Interpreter: `C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`; opcje `-NoProfile -File`.
 
 Projekt Lazarusa: `src/ultrastardx-queue-win64.lpi`. Build: `tools/windows/lazarus.ps1 -Build`. Wynik: `game/ultrastardx-lazarus.exe`. Debugger: FpDebug w GUI; automatyczne smoke testy używają GDB z Lazarusa.
+
+## Bridge bez launchera
+
+Kod klienta i konfiguracja lokalna: `tools/usdx-bridge`. Samodzielny `npm run usdx:bridge` czyta znajdujący się tam `bridge.json`; wymaga jawnych, bezwzględnych `songsPath` oraz `exchangePath` wskazującego na `game/.queue-bridge`. Grę uruchom z `-QueueBridge .queue-bridge -SongPath <ta sama biblioteka>` w katalogu `game`. Inny profil: `npm run usdx:bridge -- <ścieżka>`. Domyślny folder obok EXE ustala launcher.
 
 ## Weryfikacja
 
