@@ -1,3 +1,6 @@
+// UltraStar Deluxe - Karaoke Game
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // prevent pasdoc from parsing this file
 {$IFNDEF PASDOC}
 
@@ -53,7 +56,6 @@
     {$DEFINE CONSOLE}
   {$ENDIF}
 
-  {$DEFINE HaveBASS}
 {$ELSEIF Defined(DARWIN)}
   // include defines but no constants
   {$I config-darwin.inc}

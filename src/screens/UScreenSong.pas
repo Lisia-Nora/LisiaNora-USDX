@@ -58,6 +58,12 @@ uses
 
 type
   TVisArr = array of integer;
+
+  TSongScreenState = record
+    SelectionKey: UTF8String;
+    SearchActive: boolean;
+  end;
+
   TScreenSong = class(TMenu)
     private
       Equalizer: Tms_Equalizer;
@@ -80,6 +86,7 @@ type
       LastPreviewStartTime: integer;
       LastChangeSoundTime: integer;
       LastScrollStopTime: integer;
+      BigCoverButton: integer; // -1 = not shared
 
       RandomSongOrder: CardinalArray;
       NextRandomSongIdx: cardinal;
@@ -302,6 +309,8 @@ type
 
       procedure UnloadCover(NumberOfButtonInArray: integer);
       procedure LoadCover(NumberOfButtonInArray: integer);
+      procedure SetBigCover;
+      procedure DetachBigCover;
 
       procedure SongScore;
 
@@ -326,6 +335,12 @@ type
 
         procedure ResetRandomSongState;
       procedure ResetScrollList;
+
+      function  CanReloadSongs: boolean;
+      function  SaveState: TSongScreenState;
+      procedure RestoreState(const State: TSongScreenState);
+      procedure OpenCategory(Cat: integer);
+      procedure SelectSong(Target: integer);
   end;
 
 implementation
@@ -353,6 +368,8 @@ const
   MAX_TIME_MOUSE_SELECT = 800;
   CHANGE_SOUND_THROTTLE_MS = 200;
   PREVIEW_DEBOUNCE_MS = 150;
+  // Only open video shortly before it will be played
+  VIDEO_PREVIEW_DELAY_MS = 1000;
 
 // ***** Public methods ****** //
 function TScreenSong.EnsureMedleyData(SongIndex: integer; MinSource: TMedleySource): boolean;
@@ -468,6 +485,96 @@ begin
     SetScrollRefresh;
   end;
 
+end;
+
+function TScreenSong.CanReloadSongs: boolean;
+begin
+  // medleys and party games keep indices into the current song list
+  Result := (Mode = smNormal) and
+            (not MakeMedley) and
+            (Length(PlaylistMedley.Song) = 0);
+end;
+
+// identifies the song by its file, because the indices change on a reload
+function SongSelectionKey(Song: TSong): UTF8String;
+begin
+  if Song.Main then
+    Result := 'category:' + Song.Artist
+  else if Assigned(Song.Path) and Assigned(Song.FileName) then
+    Result := 'song:' + Song.Path.Append(Song.FileName).ToUTF8
+  else
+    Result := '';
+end;
+
+function TScreenSong.SaveState: TSongScreenState;
+begin
+  Result.SelectionKey := '';
+  if (Interaction >= 0) and (Interaction <= High(CatSongs.Song)) then
+    Result.SelectionKey := SongSelectionKey(CatSongs.Song[Interaction]);
+  Result.SearchActive := (CatSongs.CatNumShow = -2);
+end;
+
+// must be called after OnShow and OnShowFinish
+procedure TScreenSong.RestoreState(const State: TSongScreenState);
+var
+  I, Target: integer;
+begin
+  Target := -1;
+  if (State.SelectionKey <> '') then
+  begin
+    for I := 0 to High(CatSongs.Song) do
+    begin
+      if SongSelectionKey(CatSongs.Song[I]) = State.SelectionKey then
+      begin
+        Target := I;
+        Break;
+      end;
+    end;
+  end;
+
+  if (PlaylistMan.CurPlayList <> -1) then
+  begin
+    PlaylistMan.SetPlayList(PlaylistMan.CurPlayList, Target);
+    Exit;
+  end;
+
+  if State.SearchActive then
+  begin
+    ScreenSongJumpto.ReapplyFilter;
+    if (Target <> -1) and CatSongs.Song[Target].Visible then
+      SkipTo(CatSongs.VisibleIndex(Target), Target, CatSongs.VisibleSongs);
+  end
+  else if (Target <> -1) then
+    SelectSong(Target);
+
+  // jump to the song instead of scrolling there
+  FixSelected;
+  SetScrollRefresh;
+end;
+
+procedure TScreenSong.OpenCategory(Cat: integer);
+begin
+  // otherwise ClickCategoryButton closes the category if it is already open
+  CatSongs.ShowCategoryList;
+  ShowCatTL(Cat);
+  CatSongs.ClickCategoryButton(Cat);
+end;
+
+procedure TScreenSong.SelectSong(Target: integer);
+var
+  Cat: integer;
+begin
+  if (Target < 0) or (Target > High(CatSongs.Song)) then
+    Exit;
+
+  Cat := Target - 1;
+  while (Cat >= 0) and not CatSongs.Song[Cat].Main do
+    Dec(Cat);
+  if (Cat >= 0) and not CatSongs.Song[Target].Main then
+    OpenCategory(Cat);
+
+  if CatSongs.Song[Target].Visible then
+    SkipTo(CatSongs.VisibleIndex(Target), Target, CatSongs.VisibleSongs);
 end;
 
 procedure TScreenSong.ParseInputNextHorizontal(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean);
@@ -996,13 +1103,8 @@ begin
                   Dec(I2);
                 if (I2 <= 0) then
                 begin
-                  // show cat in top left mod
-                  ShowCatTL (I);
-
                   Interaction := I;
-
-                  CatSongs.ShowCategoryList;
-                  CatSongs.ClickCategoryButton(I);
+                  OpenCategory(I);
                   SelectNext;
                   FixSelected;
                   break;
@@ -1015,30 +1117,7 @@ begin
                 I2 := Random(High(CatSongs.Song) + 1);
               until (not CatSongs.Song[I2].Main);
 
-              // search cat
-              for I := I2 downto 0 do
-              begin
-              if CatSongs.Song[I].Main then
-                break;
-              end;
-
-              // in I is now the categorie in I2 the song
-
-              // choose cat
-              CatSongs.ShowCategoryList;
-
-              // show cat in top left mod
-              ShowCatTL (I);
-
-              CatSongs.ClickCategoryButton(I);
-              SelectNext;
-
-              // Fix: not existing song selected:
-              //if (I + 1 = I2) then
-                Inc(I2);
-
-              // choose song
-              SkipTo(I2 - I);
+              SelectSong(I2);
             end
             else // random in one category
             begin
@@ -1247,6 +1326,13 @@ begin
         begin
           Help.SetHelpID(ID);
           ScreenPopupHelp.ShowPopup();
+        end;
+
+      SDLK_F5:
+        begin
+          if CanReloadSongs then
+            RequestSongReload;
+          Exit;
         end;
 
       SDLK_RETURN:
@@ -1511,6 +1597,7 @@ begin
             SetScrollRefresh;
             LastSelectMouse := SDL_GetTicks;
             LastSelectTime := SDL_GetTicks;
+            LastScrollStopTime := SDL_GetTicks;
           end;
         end;
       end;
@@ -1594,6 +1681,7 @@ begin
             SetScrollRefresh;
             LastSelectMouse := SDL_GetTicks;
             LastSelectTime := SDL_GetTicks;
+            LastScrollStopTime := SDL_GetTicks;
           end;
         end;
       end;
@@ -1982,6 +2070,7 @@ begin
   LastPreviewStartTime := 0;
   LastChangeSoundTime := 0;
   LastScrollStopTime := 0;
+  BigCoverButton := -1;
 
   NextRandomSongIdx := High(cardinal);
   NextRandomSearchIdx := High(cardinal);
@@ -2128,6 +2217,8 @@ begin
   if (Length(Button) = 0) or (Length(CatSongs.Song) = 0) then
     Exit;
 
+  DetachBigCover;
+
   for B := 0 to High(Button) do
   begin
     if B > High(CatSongs.Song) then
@@ -2177,6 +2268,7 @@ begin
   StopMusicPreview();
   StopVideoPreview();
   PreviewOpened := -1;
+  LastPreviewStartTime := 0;
 
   //SetScrollRefresh;
 end;
@@ -2701,11 +2793,7 @@ end;
 
 procedure TScreenSong.SetChessboardScrollRefresh;
 begin
-  Statics[StaticActual].Texture.Free;
-  if (Button[Interaction].Texture.Name.IsUnset) then
-    Statics[StaticActual].Texture := Renderer.GetTexture(Skin.GetTextureFileName('SongCover'), TEXTURE_TYPE_PLAIN)
-  else
-    Statics[StaticActual].Texture := Renderer.LoadTexture(Button[Interaction].Texture.Name);
+  SetBigCover;
 
   Statics[StaticActual].Texture.Alpha := 1;
 
@@ -2776,11 +2864,7 @@ var
   SongID: array of integer;
   Alpha: real;
 begin
-  Statics[StaticActual].Texture.Free;
-  if (Button[Interaction].Texture.Name.IsUnset) then
-    Statics[StaticActual].Texture := Renderer.GetTexture(Skin.GetTextureFileName('SongCover'), TEXTURE_TYPE_PLAIN)
-  else
-    Statics[StaticActual].Texture := Renderer.LoadTexture(Button[Interaction].Texture.Name);
+  SetBigCover;
   Statics[StaticActual].Texture.Alpha := 1;
 
   Statics[StaticActual].Texture.X := Theme.Song.Cover.SelectX;
@@ -2984,6 +3068,7 @@ begin
     AudioPlayback.Stop;
 
   PreviewOpened := -1;
+  LastPreviewStartTime := 0;
   DuetChange := false;
   RapToFreestyle := false;
 
@@ -3178,7 +3263,17 @@ begin
      (SDL_GetTicks - LastScrollStopTime >= PREVIEW_DEBOUNCE_MS) then
   begin
     StartMusicPreview;
+    LastPreviewStartTime := SDL_GetTicks;
+  end;
+
+  if (not isScrolling) and (PreviewOpened = Interaction) and
+     (LastPreviewStartTime > 0) and
+     (SDL_GetTicks - LastPreviewStartTime >= VIDEO_PREVIEW_DELAY_MS) then
+  begin
+    LastPreviewStartTime := 0;
     StartVideoPreview;
+    if Assigned(fCurrentVideo) then
+      CoverTime := 1;
   end;
 
   {   //basisbit todo this block was auskommentiert
@@ -3769,7 +3864,7 @@ begin
   StopVideoPreview();
   PreviewOpened := -1;
   StartMusicPreview();
-  StartVideoPreview();
+  LastPreviewStartTime := SDL_GetTicks;
 end;
 
 procedure TScreenSong.SkipTo(Target: cardinal; TargetInteraction: integer = -1; VS: integer = -1);
@@ -3900,13 +3995,7 @@ begin
             end;
             // I is the cat number, I2 is the no of the song within this cat
 
-            // choose cat
-            CatSongs.ShowCategoryList;
-
-            // show cat in top left mod
-            ShowCatTL(I);
-
-            CatSongs.ClickCategoryButton(I);
+            OpenCategory(I);
             SelectNext;
 
             // choose song
@@ -3964,9 +4053,7 @@ begin
       smCategory:  // one category select category and select random song
         begin
 
-          CatSongs.ShowCategoryList;
-          CatSongs.ClickCategoryButton(PlaylistMan.CurPlayList);
-          ShowCatTL(PlaylistMan.CurPlayList);
+          OpenCategory(PlaylistMan.CurPlayList);
 
           SelectNext;
           FixSelected2;
@@ -4263,7 +4350,59 @@ procedure TScreenSong.UnloadCover(NumberOfButtonInArray: integer);
 begin
   // background texture (garbage disposal)
   if ((not Button[NumberOfButtonInArray].Texture.IsEmpty) and (Button[NumberOfButtonInArray].Texture.Name <> Skin.GetTextureFileName('SongCover'))) then
+  begin
+    if (NumberOfButtonInArray = BigCoverButton) then
+    begin
+      DetachBigCover;
+    end;
     Button[NumberOfButtonInArray].Texture.Release();
+  end;
+end;
+
+// Show the selected song's cover, reusing the tile texture when it is already loaded
+procedure TScreenSong.SetBigCover;
+var
+  Tex: TTexture;
+begin
+  Statics[StaticActual].Texture.Free;
+  BigCoverButton := -1;
+
+  if (Button[Interaction].Texture.Name.IsUnset) then
+  begin
+    Statics[StaticActual].Texture := Renderer.GetTexture(Skin.GetTextureFileName('SongCover'), TEXTURE_TYPE_PLAIN)
+  end
+  else if not Button[Interaction].Texture.IsEmpty then
+  begin
+    Tex := Button[Interaction].Texture.Clone();
+    Tex.ColR := 1;
+    Tex.ColG := 1;
+    Tex.ColB := 1;
+    Tex.Int := 1;
+    Statics[StaticActual].Texture := Tex;
+    BigCoverButton := Interaction;
+  end
+  else
+    Statics[StaticActual].Texture := Renderer.LoadTexture(Button[Interaction].Texture.Name);
+end;
+
+procedure TScreenSong.DetachBigCover;
+var
+  Shared, Own: TTexture;
+begin
+  if (BigCoverButton < 0) then
+    Exit;
+  BigCoverButton := -1;
+
+  Shared := Statics[StaticActual].Texture;
+  Own := Renderer.LoadTexture(Shared.Name);
+  Own.X := Shared.X;
+  Own.Y := Shared.Y;
+  Own.Z := Shared.Z;
+  Own.W := Shared.W;
+  Own.H := Shared.H;
+  Own.Alpha := Shared.Alpha;
+  Shared.Free;
+  Statics[StaticActual].Texture := Own;
 end;
 
 //Detailled Cover Loading. Loads the Detailed, uncached Cover of the Song Button

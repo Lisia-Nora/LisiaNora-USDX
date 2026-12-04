@@ -7,7 +7,7 @@
 **The Lisia Nora build of [UltraStar Deluxe](https://github.com/UltraStar-Deluxe/USDX).** A portable Windows package with a launcher and a bridge that lets a queue server select, start and score songs.
 
 [![Windows portable](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml/badge.svg)](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml)
-[![License](https://img.shields.io/badge/license-GPLv2-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
 [Running with Queue](WINDOWS.md) · [Windows build](DEVELOPMENT-WINDOWS.md) · [Queue protocol](QUEUE-BRIDGE.md) · [Upstream: about USDX](#1-about)
 

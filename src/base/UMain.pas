@@ -113,6 +113,10 @@ begin
   try
   {$ENDIF}
     SetMultiByteConversionCodePage(CP_UTF8);
+    {$IFDEF FPC}
+    SetMultiByteFileSystemCodePage(CP_UTF8);
+    SetMultiByteRTLFileSystemCodePage(CP_UTF8);
+    {$ENDIF}
     WindowTitle := USDXVersionStr;
 
     Platform.Init;
@@ -323,6 +327,9 @@ begin
       // keyboard/mouse/joystick events
       CheckEvents;
       PollQueueBridge;
+
+      // reload the songs if requested (F5)
+      ReloadSongsIfRequested;
 
       // display
       Done := not Display.Draw;
