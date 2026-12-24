@@ -1,4 +1,4 @@
-name: Windows portable
+name: Portable builds
 on:
   push:
     branches: [main, develop]
@@ -74,9 +74,64 @@ jobs:
           path: artifacts/*.zip
           if-no-files-found: error
 
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Cache libraries
+        uses: actions/cache@v6
+        with:
+          path: dists/linux/prefix
+          key: linux-docker-${{ hashFiles('dists/linux/dl.sh', 'dists/linux/tasks.sh', 'dists/linux/dockerenv.sh', 'dists/linux/Dockerfile.in', 'dists/linux/*.patch') }}
+      - uses: docker/setup-buildx-action@v4
+      - name: Generate Dockerfile
+        working-directory: dists/linux
+        run: ./dockerenv.sh --dockerfile > "$RUNNER_TEMP/Dockerfile"
+      - name: Build container
+        uses: docker/build-push-action@v7
+        with:
+          context: dists/linux
+          file: ${{ runner.temp }}/Dockerfile
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+          load: true
+          tags: usdx/buildenv:latest
+      # Built against an old glibc with its own libraries, so distro updates do not break it.
+      - name: Build Linux x64
+        working-directory: dists/linux
+        run: bash <(sed '/docker/s/-it\>//' dockerenv.sh) --use-existing=usdx/buildenv:latest make build
+      - name: Package portable game
+        run: npm run package:client
+      # Rolling Arch image: the closest to CachyOS that CI can run.
+      - name: Check on Arch Linux
+        run: |
+          docker run --rm -v "$PWD/artifacts:/artifacts:ro" archlinux:latest bash -euc '
+            pacman -Syu --noconfirm --needed alsa-lib freetype2 gcc-libs libglvnd libx11 zlib >/dev/null
+            bsdtar -xf /artifacts/*.zip -C /tmp
+            cd /tmp/LisiaNora-USDX
+            ldd ultrastardx lib/*.so* | tee /tmp/ldd.txt
+            if grep "not found" /tmp/ldd.txt; then exit 1; fi
+            code=0; ./LisiaNora --check || code=$?
+            test "$code" = 1 && test -s bridge.log
+          '
+      - uses: actions/upload-artifact@v6
+        with:
+          name: LisiaNora-USDX-linux-x64
+          path: artifacts/*.zip
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'push'
-    needs: windows
+    needs: [windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -85,15 +140,18 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ZIP: LisiaNora-USDX-windows-x64.zip
+      LINUX_ZIP: LisiaNora-USDX-linux-x64.zip
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:
-          name: LisiaNora-USDX-windows-x64
+          pattern: LisiaNora-USDX-*
+          merge-multiple: true
           path: dist
       - name: Write release notes
         run: |
-          mv dist/*.zip "$ZIP"
+          mv dist/*-windows-x64-*.zip "$ZIP"
+          mv dist/*-linux-x64-*.zip "$LINUX_ZIP"
           {
             if [ "$GITHUB_REF_NAME" = develop ]; then
               echo "Test build from \`develop\` (${GITHUB_SHA::7}). It may change at any time."
@@ -101,7 +159,8 @@ jobs:
               echo "Based on UltraStar Deluxe $(cat VERSION)."
             fi
             echo
-            echo "Unzip \`$ZIP\` and run \`LisiaNora.exe\`."
+            echo "- Windows: unzip \`$ZIP\` and run \`LisiaNora.exe\`."
+            echo "- Linux (CachyOS, Arch and others): unzip \`$LINUX_ZIP\` and run \`./LisiaNora\`."
             echo
             bash .github/release-notes.sh
           } > notes.md
@@ -110,10 +169,10 @@ jobs:
         if: github.ref_name == 'develop'
         run: |
           gh release delete develop-build --cleanup-tag --yes || true
-          gh release create develop-build "$ZIP" --target "$GITHUB_SHA" --prerelease \
+          gh release create develop-build "$ZIP" "$LINUX_ZIP" --target "$GITHUB_SHA" --prerelease \
             --title "Develop build $(cat VERSION) (${GITHUB_SHA::7})" --notes-file notes.md
       - name: Publish release
         if: github.ref_name == 'main'
         run: |
-          gh release create "v$(cat VERSION)-ln.$GITHUB_RUN_NUMBER" "$ZIP" --target "$GITHUB_SHA" --latest \
+          gh release create "v$(cat VERSION)-ln.$GITHUB_RUN_NUMBER" "$ZIP" "$LINUX_ZIP" --target "$GITHUB_SHA" --latest \
             --title "LisiaNora-USDX $(cat VERSION) (build $GITHUB_RUN_NUMBER)" --notes-file notes.md
