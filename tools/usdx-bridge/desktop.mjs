@@ -50,8 +50,9 @@ export async function loadDesktopConfig(configPath, executableDirectory) {
   const config = validateConfig({ ...input,
     songsPath: legacySongPath ?? defaultSongs,
     exchangePath: input.exchangePath ?? path.join(dataDirectory, '.queue-bridge') });
-  const game = path.join(executableDirectory, 'ultrastardx.exe');
-  if (!(await stat(game)).isFile()) throw new Error('Brak ultrastardx.exe w katalogu aplikacji.');
+  const gameName = process.platform === 'win32' ? 'ultrastardx.exe' : 'ultrastardx';
+  const game = path.join(executableDirectory, gameName);
+  if (!(await stat(game)).isFile()) throw new Error('Brak ' + gameName + ' w katalogu aplikacji.');
   await mkdir(defaultSongs, { recursive: true });
   config.songsPath = await realpath(config.songsPath);
   if (!(await stat(config.songsPath)).isDirectory()) throw new Error('Biblioteka piosenek musi być katalogiem.');
