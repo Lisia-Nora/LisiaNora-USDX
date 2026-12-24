@@ -29,8 +29,8 @@ sed -r -i "s/\x1B(\[[0-9;]*[JKmsu]|\(B)//g" "$OUTPUT/$LIBDIR/libs.txt" # remove 
 # strip executable
 strip -s "$OUTPUT/ultrastardx"
 
-# set executable rpath
-patchelf --set-rpath "\$ORIGIN/$LIBDIR" "$OUTPUT/ultrastardx"
+# set executable rpath; lib/ beside the executable is the Lisia Nora portable layout
+patchelf --set-rpath "\$ORIGIN/$LIBDIR:\$ORIGIN/lib" "$OUTPUT/ultrastardx"
 
 mkdir -p "$OUTPUT/data/songs"
 cp ../../LICENSE ../../game/LICENSE.* "$OUTPUT/"

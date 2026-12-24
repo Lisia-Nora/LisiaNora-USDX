@@ -14,7 +14,7 @@ try {
     } else {
         & npm.cmd ci
         if ($LASTEXITCODE -ne 0) { throw 'Client dependency installation failed.' }
-        & node 'tools/usdx-bridge/build-windows.mjs' --fpc (Join-Path $FpcBin 'fpc.exe')
+        & node 'tools/usdx-bridge/build-package.mjs' --fpc (Join-Path $FpcBin 'fpc.exe')
     }
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 } finally { Pop-Location }

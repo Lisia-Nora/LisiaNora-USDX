@@ -4,12 +4,12 @@
 
 # UltraStar Deluxe
 
-**The Lisia Nora build of [UltraStar Deluxe](https://github.com/UltraStar-Deluxe/USDX).** A portable Windows package with a launcher and a bridge that lets a queue server select, start and score songs.
+**The Lisia Nora build of [UltraStar Deluxe](https://github.com/UltraStar-Deluxe/USDX).** A portable Windows and Linux package with a launcher and a bridge that lets a queue server select, start and score songs.
 
-[![Windows portable](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml/badge.svg)](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml)
+[![Portable builds](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml/badge.svg)](https://github.com/Lisia-Nora/LisiaNora-USDX/actions/workflows/main.yml)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
-[Download](#download) · [Running with Queue](WINDOWS.md) · [Windows build](DEVELOPMENT-WINDOWS.md) · [Queue protocol](QUEUE-BRIDGE.md) · [Upstream: about USDX](#1-about)
+[Download](#download) · [Linux](#linux) · [Running with Queue](WINDOWS.md) · [Windows build](DEVELOPMENT-WINDOWS.md) · [Queue protocol](QUEUE-BRIDGE.md) · [Upstream: about USDX](#1-about)
 
 </div>
 
@@ -20,7 +20,38 @@
 | Stable | `main` | [Latest release](https://github.com/Lisia-Nora/LisiaNora-USDX/releases/latest) |
 | Test | `develop` | [Develop build](https://github.com/Lisia-Nora/LisiaNora-USDX/releases/tag/develop-build) |
 
-Every merge into `main` or `develop` publishes a new build. Unzip `LisiaNora-USDX-windows-x64.zip` and run `LisiaNora.exe`. Each release lists in short what was added, changed and fixed since the last stable release, grouped by pull request branch: `feat/` = Added, `fix/` = Fixed, anything else = Changed.
+Every merge into `main` or `develop` publishes a new build. On Windows, unzip `LisiaNora-USDX-windows-x64.zip` and run `LisiaNora.exe`. On Linux, see [below](#linux). Each release lists in short what was added, changed and fixed since the last stable release, grouped by pull request branch: `feat/` = Added, `fix/` = Fixed, anything else = Changed.
+
+## Linux
+
+For x86-64 desktops; made for CachyOS and Arch. The game brings its own SDL, FFmpeg and other libraries, so system updates do not break it. Download `LisiaNora-USDX-linux-x64.zip`, then:
+
+```bash
+unzip LisiaNora-USDX-linux-x64.zip
+cd LisiaNora-USDX
+cp bridge.example.json bridge.json
+```
+
+Put the server address and token in `bridge.json`, your songs in `songs`, and start the game with `./LisiaNora`. `./LisiaNora --check` only tests the configuration and the server. `./ultrastardx` starts the game without the queue.
+
+| File | Contents |
+| --- | --- |
+| `bridge.json` | Queue server address and token. |
+| `config.ini` | Game settings. Add song folders as `SongDir1=/path` under `[Directories]`, using the real path, not a symbolic link. |
+| `scores.db` | Scores. |
+| `bridge.log` | Launcher and connection log. |
+
+To update, close the game and unzip the new archive over the old folder. It contains none of the files above and no songs.
+
+To build it yourself you need Docker and Node.js 24+:
+
+```bash
+(cd dists/linux && ./dockerenv.sh make build)
+npm ci
+npm run package:client
+```
+
+The archive lands in `artifacts/`.
 
 ## Upstream README
 

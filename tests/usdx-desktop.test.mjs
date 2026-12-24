@@ -10,13 +10,15 @@ import { WebSocketServer } from 'ws';
 import { atomicJson, runBridge } from '../tools/usdx-bridge/bridge.mjs';
 import { parseArguments, loadDesktopConfig, runDesktop } from '../tools/usdx-bridge/desktop.mjs';
 
+const gameName = process.platform === 'win32' ? 'ultrastardx.exe' : 'ultrastardx';
+
 async function fixture(t, { withLibraryAlias = false } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'usdx-desktop-'));
   t.after(() => { assert.equal(path.dirname(root), os.tmpdir()); assert.ok(path.basename(root).startsWith('usdx-desktop-')); return rm(root, { recursive: true, force: true }); });
   const songs = path.join(root, 'piosenki'); await mkdir(songs);
   const songsPath = withLibraryAlias ? path.join(root, 'library-alias') : songs;
   if (withLibraryAlias) await symlink(songs, songsPath, process.platform === 'win32' ? 'junction' : 'dir');
-  await writeFile(path.join(root, 'ultrastardx.exe'), 'fixture');
+  await writeFile(path.join(root, gameName), 'fixture');
   const file = path.join(root, 'bridge.json');
   const reports = [];
   const server = createServer();
@@ -66,7 +68,7 @@ test('desktop keeps player settings and sends one initial report while the game 
   const saved = '[Game]\nPlayers=2\nDifficulty=Hard\n[Directories]\nSongDir1=X:/previous-installation/songs\n'; await writeFile(f.settings.gameConfig, saved);
   let child;
   const exit = await runDesktop(f.settings, { onConnection: () => {}, launch: (exe, args, options) => {
-    assert.equal(exe, path.join(f.root, 'ultrastardx.exe'));
+    assert.equal(exe, path.join(f.root, gameName));
     assert.deepEqual(args, ['-ConfigFile', f.settings.gameConfig, '-ScoreFile', f.settings.scores, '-QueueBridge', f.settings.config.exchangePath, '-SongPath', f.settings.config.songsPath]);
     assert.equal(options.cwd, f.root);
     return child = spawn(process.execPath, ['-e', 'setTimeout(()=>{},800)'], { stdio: 'ignore', windowsHide: true });
@@ -137,7 +139,7 @@ test('omitting songsPath creates a portable library next to the executable, even
   const profile = path.join(profileDirectory, 'bridge.json');
   await writeFile(profile, JSON.stringify(input));
   const installation = path.join(f.root, 'installation'); await mkdir(installation);
-  await writeFile(path.join(installation, 'ultrastardx.exe'), 'fixture');
+  await writeFile(path.join(installation, gameName), 'fixture');
   const settings = await loadDesktopConfig(profile, installation);
   assert.equal(settings.config.songsPath, await realpath(path.join(installation, 'songs')));
   assert.equal(settings.config.exchangePath, path.join(profileDirectory, '.queue-bridge'));
@@ -155,7 +157,7 @@ test('explicit external libraries remain supported and invalid paths do not fall
   const input = JSON.parse((await readFile(f.file, 'utf8')).replace(/^\uFEFF/, ''));
   input.songsPath = path.join(f.root, 'missing'); await writeFile(f.file, JSON.stringify(input));
   await assert.rejects(loadDesktopConfig(f.file, f.root), { code: 'ENOENT' });
-  input.songsPath = path.join(f.root, 'ultrastardx.exe'); await writeFile(f.file, JSON.stringify(input));
+  input.songsPath = path.join(f.root, gameName); await writeFile(f.file, JSON.stringify(input));
   await assert.rejects(loadDesktopConfig(f.file, f.root), /katalogiem/);
 });
 
